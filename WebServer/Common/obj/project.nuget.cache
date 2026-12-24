@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "dgSpecHash": "J0E8k7v2LxDFw5iPuYMLEn+DWazrGeOOiuAjzXrwrN6NhZc8/yqEm2VjoCvipWW5lTLgmdjbUa1Rv14tkAeY5Q==",
+  "success": true,
+  "projectFilePath": "C:\\Users\\thdck\\Desktop\\GameProjects\\StartSideProject\\WebServer\\Common\\Common.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\thdck\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.15\\microsoft.extensions.dependencyinjection.abstractions.10.0.15.nupkg.sha512",
+    "C:\\Users\\thdck\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\10.0.15\\microsoft.extensions.logging.abstractions.10.0.15.nupkg.sha512",
+    "C:\\Users\\thdck\\.nuget\\packages\\mysqlconnector\\3.0.0\\mysqlconnector.3.0.0.nupkg.sha512",
+    "C:\\Users\\thdck\\.nuget\\packages\\system.diagnostics.diagnosticsource\\10.0.15\\system.diagnostics.diagnosticsource.10.0.15.nupkg.sha512"
+  ],
+  "logs": []
+}
