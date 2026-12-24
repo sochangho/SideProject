@@ -136,3 +136,25 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Unity generated files inside GameClient
+/GameClient/Library/
+/GameClient/Temp/
+/GameClient/Obj/
+/GameClient/Build/
+/GameClient/Builds/
+/GameClient/Logs/
+/GameClient/UserSettings/
+/GameClient/MemoryCaptures/
+/GameClient/Recordings/
+
+# .NET build output and test results
+**/bin/
+**/obj/
+**/TestResults/
+
+# Keep real .NET project and solution files; Unity-generated files stay ignored
+!Tool/**/*.csproj
+!Tool/**/*.sln
+!WebServer/**/*.csproj
+!WebServer/**/*.sln
