@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: UI
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: UI
+  m_GUID: 79a4855b272ef5049870898a646d1183
+  m_SerializeEntries:
+  - m_GUID: 1a3e9ba2b8931ca459295f36a3921b44
+    m_Address: SampleGridItem
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 51d7336e436f7e04e96bd452f5ecf3ec
+    m_Address: SampleScrollListPopup
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 680cf32dc0f1f0346a18859765aba9c5
+    m_Address: SampleListItem
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 73ffd3ab49571c44787b67ddcef93d60
+    m_Address: SampleConfirmPopup
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9c70f1f38c6c9164fa795e3dd55a4db8
+    m_Address: TestWindow
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ae7708283f902bc42a1892cbf3a79f23
+    m_Address: SampleLoopScrollPopup
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e02520591a8d5a442921cf1ecb912487
+    m_Address: SampleScrollGridPopup
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Sample
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: bd9b2ed9b6bfefd4fa772a1c7580505c, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: ca5b1640ac9c5c940ab9d0fd8bd133f1, type: 2}
+    - {fileID: 11400000, guid: bb9a619e87b9c8f41a8049e9913078d4, type: 2}

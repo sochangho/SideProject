@@ -15,5 +15,6 @@ EditorBuildSettings:
     path: Assets/ExternalAssets/UISystem/Samples/Scene/SampleBattle.unity
     guid: 26dcd8592462761418519631d0c991a9
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 654e8472370e3b44098c189f84b6137e, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

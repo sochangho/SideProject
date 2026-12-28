@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: UISystem.Runtime::UISystem.UIBootstrapSettings
   _rootPrefab: {fileID: 5453824191267648713, guid: d99081561ad69b246a859f797f90fdfc, type: 3}
   _layers: {fileID: 11400000, guid: 01a111b2ec4d9044ea75651444ef9c99, type: 2}
-  _prefabProvider: {fileID: 11400000, guid: 88787186245e11744b24e61cba6c5ab8, type: 2}
+  _prefabProvider: {fileID: 11400000, guid: ef26dfc749ee40f3a3f9911ea9df1fee, type: 2}

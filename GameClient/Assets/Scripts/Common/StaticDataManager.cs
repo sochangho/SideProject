@@ -2,16 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 
 using Newtonsoft.Json;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Common
 {
     public sealed class StaticDataManager
     {
         private const string TableModelSuffix = "Table";
-        private const string ClientResourcePath = "StaticData";
+        private const string TableModelNamespace = "Common.Data";
+        private const string TableDataLabel = "TableData";
 
         private static readonly Lazy<StaticDataManager> Singleton =
             new Lazy<StaticDataManager>(() => new StaticDataManager());
@@ -25,29 +29,60 @@ namespace Common
 
         public static StaticDataManager Instance => Singleton.Value;
 
-        public void LoadAllTables()
+        public async Task LoadAllTablesAsync()
         {
-            var assets = Resources.LoadAll<TextAsset>(ClientResourcePath)
-                .ToDictionary(asset => asset.name, StringComparer.OrdinalIgnoreCase);
+            AsyncOperationHandle<IList<TextAsset>> handle =
+                Addressables.LoadAssetsAsync<TextAsset>(TableDataLabel, null);
 
-            foreach (Type modelType in GetTableModelTypes())
+            try
             {
-                string tableName = GetTableName(modelType);
-                if (!assets.TryGetValue(tableName, out TextAsset asset))
-                    throw new InvalidOperationException($"Resources/{ClientResourcePath}/{tableName}.json 파일을 찾지 못했습니다.");
+                IList<TextAsset> loadedAssets = await handle.Task;
+                if (handle.Status != AsyncOperationStatus.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Failed to load the TableData Addressables label: {handle.OperationException}");
 
-                LoadTable(asset, modelType);
+                var assets = loadedAssets.ToDictionary(
+                    asset => asset.name,
+                    StringComparer.OrdinalIgnoreCase);
+
+                foreach (Type modelType in GetTableModelTypes())
+                {
+                    string tableName = GetTableName(modelType);
+                    if (!assets.TryGetValue(tableName, out TextAsset asset))
+                        throw new InvalidOperationException(
+                            $"The TableData label does not contain '{tableName}.json'.");
+
+                    LoadTable(asset, modelType);
+                }
+            }
+            finally
+            {
+                if (handle.IsValid())
+                    Addressables.Release(handle);
             }
         }
 
-        public IReadOnlyDictionary<string, TTable> LoadTable<TTable>(TextAsset jsonAsset)
+        public async Task<IReadOnlyDictionary<string, TTable>> LoadTableAsync<TTable>()
             where TTable : class
         {
-            if (jsonAsset == null)
-                throw new ArgumentNullException(nameof(jsonAsset));
+            string tableName = GetTableName(typeof(TTable));
+            AsyncOperationHandle<TextAsset> handle = Addressables.LoadAssetAsync<TextAsset>(tableName);
 
-            LoadTable(jsonAsset, typeof(TTable));
-            return GetTable<TTable>();
+            try
+            {
+                TextAsset jsonAsset = await handle.Task;
+                if (handle.Status != AsyncOperationStatus.Succeeded || jsonAsset == null)
+                    throw new InvalidOperationException(
+                        $"Failed to load Addressable '{tableName}': {handle.OperationException}");
+
+                LoadTable(jsonAsset, typeof(TTable));
+                return GetTable<TTable>();
+            }
+            finally
+            {
+                if (handle.IsValid())
+                    Addressables.Release(handle);
+            }
         }
 
         public IReadOnlyDictionary<string, TTable> GetTable<TTable>() where TTable : class
@@ -87,7 +122,7 @@ namespace Common
             return typeof(StaticDataManager).Assembly.GetTypes()
                 .Where(type => type.IsClass &&
                                !type.IsAbstract &&
-                               type.Namespace == typeof(StaticDataManager).Namespace &&
+                               type.Namespace == TableModelNamespace &&
                                type.Name.EndsWith(TableModelSuffix, StringComparison.Ordinal))
                 .OrderBy(type => type.Name, StringComparer.Ordinal)
                 .ToList();

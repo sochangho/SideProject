@@ -2,7 +2,9 @@
     "name": "UISystem.Runtime",
     "rootNamespace": "UISystem",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

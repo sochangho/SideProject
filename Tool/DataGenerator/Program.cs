@@ -14,7 +14,7 @@ try
     string? excelPathArgument = args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal));
     string excelPath = Path.GetFullPath(excelPathArgument ?? defaultExcelPath);
     string projectRoot = Directory.GetParent(excelPath)!.FullName;
-    string jsonOutputPath = Path.Combine(projectRoot, "GameClient", "Assets", "Resources", "StaticData");
+    string jsonOutputPath = Path.Combine(projectRoot, "GameClient", "Assets", "TableData");
 
     Console.WriteLine($"[Excel 로드] {excelPath}");
     StaticTableData source = StaticTableDataLoader.LoadFromExcel(excelPath);
