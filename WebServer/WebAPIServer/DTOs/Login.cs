@@ -24,5 +24,5 @@ public class LoginResponse
     [Required] public string AuthToken { get; set; } = "";
     [Required] public long Uid { get; set; } = 0;
 
-    public DataLoadUserInfo userData { get; set; }
+    ///public DataLoadUserInfo userData { get; set; }
 }

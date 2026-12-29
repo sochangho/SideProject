@@ -18,3 +18,4 @@ C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\Common\obj\Debug\
 C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\Common\obj\Debug\net8.0\Common.pdb
 C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\Common\obj\Debug\net8.0\Common.genruntimeconfig.cache
 C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\Common\obj\Debug\net8.0\ref\Common.dll
+C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\Common\obj\Debug\net8.0\Common.sourcelink.json

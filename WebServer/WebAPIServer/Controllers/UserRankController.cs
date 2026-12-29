@@ -28,7 +28,7 @@ public class UserRankController : ControllerBase
     /// 자신의 등수를 가져옵니다.
     /// </summary>
     [HttpPost]
-    public async Task<UserRankResponse> GetUserRank([FromHeader] Header request)
+    public async Task<UserRankResponse> GetUserRank([FromHeader] UserRankRequest request)
     {
         var response = new UserRankResponse();
 

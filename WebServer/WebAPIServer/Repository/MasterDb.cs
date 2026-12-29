@@ -27,10 +27,6 @@ public class MasterDb : IMasterDb
     readonly IGameDb _gameDb;
 
     public VersionTable _version { get; set; }
-    public List<AttendanceRewardData> _attendanceRewardList { get; set; }    
-    public List<GachaRewardData> _gachaRewardList { get; set; }
-    public List<ItemLevelData> _itemLevelList { get; set; }
-
 
     /// <summary>
     /// 생성자. 로거, DB 설정, Redis(MemoryDb), 게임 DB를 DI로 주입받고, 마스터 DB 연결을 연 뒤 SqlKata 쿼리 팩토리를 준비한다.
@@ -67,34 +63,12 @@ public class MasterDb : IMasterDb
         {
             //_version = await _queryFactory.Query($"version").FirstOrDefaultAsync<VersionDAO>();
             
-            _attendanceRewardList = (await _queryFactory.Query($"master_attendance_reward").GetAsync<AttendanceRewardData>()).ToList();
-            
-            _itemLevelList = (await _queryFactory.Query($"master_item_level").GetAsync<ItemLevelData>()).ToList();
-
-            var gachaRewards = await _queryFactory.Query($"master_gacha_reward").GetAsync<GachaRewardInfo>();
-            
-            _gachaRewardList = new();
-            
-            foreach (var gachaRewardInfo in gachaRewards)
-            {
-                GachaRewardData gachaRewardData = new();
-                gachaRewardData.gachaRewardInfo = gachaRewardInfo;
-                gachaRewardData.gachaRewardList = (await _queryFactory.Query("master_gacha_reward_list")
-                                                   .Where("gacha_reward_key", gachaRewardInfo.gacha_reward_key)
-                                                   .GetAsync<RewardData>())
-                                                   .ToList();
-                _gachaRewardList.Add(gachaRewardData);
-            }
-
             await LoadStaticTables();
             await LoadUserScore();
 
             _version = StaticDataManager.Instance.GetTableToList<VersionTable>()
                 .OrderBy(x => x.Id)
                 .LastOrDefault(); 
-
-
-
 
         }
         catch(Exception e)
@@ -144,9 +118,7 @@ public class MasterDb : IMasterDb
     /// </summary>
     bool ValidateMasterData()
     {
-        if (_version == null || 
-            _attendanceRewardList.Count == 0 ||
-            _gachaRewardList.Count == 0)
+        if (_version == null)
         {
             return false;
         }

@@ -45,3 +45,4 @@ C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\WebAPIServer\bin\
 C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\WebAPIServer\bin\Debug\net8.0\Common.exe
 C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\WebAPIServer\bin\Debug\net8.0\Common.dll
 C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\WebAPIServer\bin\Debug\net8.0\Common.pdb
+C:\Users\thdck\Desktop\GameProjects\StartSideProject\WebServer\WebAPIServer\obj\Debug\net8.0\WebAPIServer.sourcelink.json
