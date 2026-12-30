@@ -19,12 +19,35 @@ public static class StaticTableGenerator
     public static void Generate(StaticTableData source, string outputDirectory)
     {
         ValidateSource(source);
+        foreach (var table in source.Tables)
+            GenerateTable(source, table.TableName, outputDirectory);
+    }
 
-        var jsonTables = source.Tables
-            .Select(table => CreateJsonTable(table, source.ConfigByName))
-            .ToList();
+    public static string GenerateTable(
+        StaticTableData source,
+        string tableName,
+        string outputDirectory)
+    {
+        ValidateSource(source);
+        if (string.IsNullOrWhiteSpace(tableName))
+            throw new ArgumentException("A table name is required.", nameof(tableName));
+        if (string.IsNullOrWhiteSpace(outputDirectory))
+            throw new ArgumentException("An output directory is required.", nameof(outputDirectory));
 
-        SaveJsonFiles(outputDirectory, jsonTables);
+        int tableIndex = source.Tables.FindIndex(item =>
+            string.Equals(item.TableName, tableName, StringComparison.OrdinalIgnoreCase));
+        if (tableIndex < 0)
+            throw new KeyNotFoundException($"Loaded table '{tableName}' was not found.");
+        Excel.Table table = source.Tables[tableIndex];
+        StaticTableJsonData jsonTable = CreateJsonTable(table, source.ConfigByName);
+
+        Directory.CreateDirectory(outputDirectory);
+        var options = new JsonSerializerOptions { WriteIndented = true };
+        string json = JsonSerializer.Serialize(jsonTable.RowsById, options);
+        string filePath = Path.Combine(outputDirectory, $"{jsonTable.TableName}.json");
+        File.WriteAllText(filePath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        Console.WriteLine($"[JSON generated] {filePath}");
+        return filePath;
     }
 
     private static void ValidateSource(StaticTableData source)

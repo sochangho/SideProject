@@ -5,45 +5,64 @@ namespace DataGenerator;
 
 public sealed class StaticDbTableGenerator
 {
-    private readonly string _databaseName;
+    private readonly string? _defaultDatabaseName;
 
-    public StaticDbTableGenerator(string databaseName)
+    public StaticDbTableGenerator(string? defaultDatabaseName = null)
     {
-        if (string.IsNullOrWhiteSpace(databaseName))
-            throw new ArgumentException("DB 이름을 지정해야 합니다.", nameof(databaseName));
-
-        _databaseName = databaseName;
+        _defaultDatabaseName = defaultDatabaseName;
     }
 
     public async Task GenerateAsync(StaticTableData source, string connectionString)
     {
+        ArgumentNullException.ThrowIfNull(source);
         if (source.Configs.Count == 0 || source.Tables.Count == 0)
-            throw new InvalidOperationException("DB를 생성할 데이터 행이 있는 엑셀 시트가 없습니다.");
+            throw new InvalidOperationException("No loaded tables are available for database generation.");
 
-        var tables = PrepareTables(source);
+        foreach (var table in source.Tables)
+            await GenerateTableAsync(source, table.TableName, connectionString);
+    }
+
+    public async Task GenerateTableAsync(
+        StaticTableData source,
+        string tableName,
+        string connectionString)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (string.IsNullOrWhiteSpace(tableName))
+            throw new ArgumentException("A table name is required.", nameof(tableName));
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new ArgumentException("A database connection string is required.", nameof(connectionString));
+
+        int sourceTableIndex = source.Tables.FindIndex(table =>
+            string.Equals(table.TableName, tableName, StringComparison.OrdinalIgnoreCase));
+        if (sourceTableIndex < 0)
+            throw new KeyNotFoundException($"Loaded table '{tableName}' was not found.");
+        var sourceTable = source.Tables[sourceTableIndex];
+
+        PreparedTable table = PrepareTable(sourceTable, source.ConfigByName);
         await using var connection = await OpenConnectionAsync(connectionString);
+        await DropGeneratedProcedureAsync(connection, table.TableName);
 
-        await DropGeneratedProceduresAsync(connection, tables);
-        await DropAllTablesAsync(connection);
+        string dropTableSql = $"DROP TABLE IF EXISTS {DataGeneratorHelper.QuoteIdentifier(table.TableName)}";
+        await using (var dropTable = new MySqlCommand(dropTableSql, connection))
+            await dropTable.ExecuteNonQueryAsync();
 
-        await using var transaction = await connection.BeginTransactionAsync();
-        foreach (var table in tables)
+        await using (var transaction = await connection.BeginTransactionAsync())
+        {
             await CreateAndInsertTableAsync(connection, transaction, table);
+            await transaction.CommitAsync();
+        }
 
-        await transaction.CommitAsync();
-
-        foreach (var table in tables)
-            await CreateLoadProcedureAsync(connection, table);
-
-        Console.WriteLine($"{_databaseName} DB 테이블과 읽기 프로시저 생성이 완료되었습니다.");
+        await CreateLoadProcedureAsync(connection, table);
     }
 
     private async Task<MySqlConnection> OpenConnectionAsync(string connectionString)
     {
-        var builder = new MySqlConnectionStringBuilder(connectionString)
-        {
-            Database = _databaseName
-        };
+        var builder = new MySqlConnectionStringBuilder(connectionString);
+        if (string.IsNullOrWhiteSpace(builder.Database) && !string.IsNullOrWhiteSpace(_defaultDatabaseName))
+            builder.Database = _defaultDatabaseName;
+        if (string.IsNullOrWhiteSpace(builder.Database))
+            throw new ArgumentException("The connection string must include a database name.", nameof(connectionString));
 
         var connection = new MySqlConnection(builder.ConnectionString);
         await connection.OpenAsync();
@@ -134,72 +153,12 @@ public sealed class StaticDbTableGenerator
         Console.WriteLine($"[읽기 프로시저 생성] {procedureName}()");
     }
 
-    private async Task DropGeneratedProceduresAsync(MySqlConnection connection, List<PreparedTable> tables)
+    private static async Task DropGeneratedProcedureAsync(MySqlConnection connection, string tableName)
     {
-        foreach (var table in tables)
-        {
-            string procedureName = GetLoadProcedureName(table.TableName);
-            string sql = $"DROP PROCEDURE IF EXISTS {DataGeneratorHelper.QuoteIdentifier(procedureName)}";
-            await using var command = new MySqlCommand(sql, connection);
-            await command.ExecuteNonQueryAsync();
-        }
-    }
-
-    private async Task DropAllTablesAsync(MySqlConnection connection)
-    {
-        List<string> tableNames = await GetDatabaseTableNamesAsync(connection);
-        await SetForeignKeyChecksAsync(connection, enabled: false);
-
-        try
-        {
-            foreach (string tableName in tableNames)
-            {
-                string sql = $"DROP TABLE {DataGeneratorHelper.QuoteIdentifier(tableName)}";
-                await using var command = new MySqlCommand(sql, connection);
-                await command.ExecuteNonQueryAsync();
-                Console.WriteLine($"[테이블 삭제] {tableName}");
-            }
-        }
-        finally
-        {
-            await SetForeignKeyChecksAsync(connection, enabled: true);
-        }
-    }
-
-    private async Task<List<string>> GetDatabaseTableNamesAsync(MySqlConnection connection)
-    {
-        const string sql = """
-            SELECT TABLE_NAME
-            FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = @databaseName
-              AND TABLE_TYPE = 'BASE TABLE'
-            """;
-
-        var tableNames = new List<string>();
+        string procedureName = GetLoadProcedureName(tableName);
+        string sql = $"DROP PROCEDURE IF EXISTS {DataGeneratorHelper.QuoteIdentifier(procedureName)}";
         await using var command = new MySqlCommand(sql, connection);
-        command.Parameters.AddWithValue("@databaseName", _databaseName);
-
-        await using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-            tableNames.Add(reader.GetString(0));
-
-        return tableNames;
-    }
-
-    private static async Task SetForeignKeyChecksAsync(MySqlConnection connection, bool enabled)
-    {
-        string value = enabled ? "1" : "0";
-        await using var command = new MySqlCommand($"SET FOREIGN_KEY_CHECKS = {value}", connection);
         await command.ExecuteNonQueryAsync();
-    }
-
-    private static List<PreparedTable> PrepareTables(StaticTableData source)
-    {
-        var tables = new List<PreparedTable>(source.Tables.Count);
-        foreach (var table in source.Tables)
-            tables.Add(PrepareTable(table, source.ConfigByName));
-
-        return tables;
     }
 
     private static PreparedTable PrepareTable(

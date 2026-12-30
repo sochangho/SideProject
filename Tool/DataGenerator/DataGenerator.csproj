@@ -1,8 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>Library</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <EnableComHosting>true</EnableComHosting>
+    <EnableRegFreeCom>true</EnableRegFreeCom>
+    <PlatformTarget>x64</PlatformTarget>
 	 <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 	 <OutputPath>bin\</OutputPath> 
     <ImplicitUsings>enable</ImplicitUsings>
