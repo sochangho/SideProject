@@ -6,12 +6,49 @@
 #include "framework.h"
 #include "DataGeneratorGUI.h"
 #include "DataGeneratorGUIDlg.h"
+#include "StaticDataGeneratorClient.h"
 #include "afxdialogex.h"
 #include <afxdlgs.h>
+#include <vector>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
+
+namespace
+{
+	CString GetPathRelativeToExecutable(const CString& relativePath)
+	{
+		TCHAR executablePath[MAX_PATH] = {};
+		DWORD length = GetModuleFileName(nullptr, executablePath, MAX_PATH);
+		if (length == 0 || length >= MAX_PATH)
+			return CString();
+
+		CString fullPath(executablePath);
+		int separator = fullPath.ReverseFind(_T('\\'));
+		if (separator < 0)
+			return CString();
+
+		fullPath = fullPath.Left(separator + 1) + relativePath;
+		TCHAR resolvedPath[MAX_PATH] = {};
+		DWORD resolvedLength = GetFullPathName(fullPath, MAX_PATH, resolvedPath, nullptr);
+		return resolvedLength > 0 && resolvedLength < MAX_PATH
+			? CString(resolvedPath)
+			: CString();
+	}
+
+	void AppendConsoleLine(CWnd* dialog, const CString& line)
+	{
+		CEdit* console = static_cast<CEdit*>(dialog->GetDlgItem(IDC_EDIT_CONSOLE));
+		if (console == nullptr)
+			return;
+
+		int textLength = console->GetWindowTextLength();
+		console->SetSel(textLength, textLength);
+		CString lineWithNewline = line + _T("\r\n");
+		console->ReplaceSel(lineWithNewline);
+	}
+}
 
 
 // 응용 프로그램 정보에 사용되는 CAboutDlg 대화 상자입니다.
@@ -67,6 +104,7 @@ BEGIN_MESSAGE_MAP(CDataGeneratorGUIDlg, CDialogEx)
 	ON_WM_SYSCOMMAND()
 	ON_WM_PAINT()
 	ON_WM_QUERYDRAGICON()
+	ON_WM_CTLCOLOR()
 	ON_BN_CLICKED(IDC_BUTTON_RUN, &CDataGeneratorGUIDlg::OnBnClickedButtonRun)
 	ON_BN_CLICKED(IDC_BUTTON_BROWSE_JSON, &CDataGeneratorGUIDlg::OnBnClickedButtonBrowseJson)
 END_MESSAGE_MAP()
@@ -102,6 +140,23 @@ BOOL CDataGeneratorGUIDlg::OnInitDialog()
 	//  프레임워크가 이 작업을 자동으로 수행합니다.
 	SetIcon(m_hIcon, TRUE);			// 큰 아이콘을 설정합니다.
 	SetIcon(m_hIcon, FALSE);		// 작은 아이콘을 설정합니다.
+	m_consoleBackgroundBrush.CreateSolidBrush(RGB(0, 0, 0));
+
+	TCHAR connectionStringBuffer[2048] = {};
+	DWORD connectionStringLength = GetEnvironmentVariable(
+		_T("GAME_STATIC_TABLES_CONNECTION_STRING"),
+		connectionStringBuffer,
+		static_cast<DWORD>(_countof(connectionStringBuffer)));
+	if (connectionStringLength > 0 && connectionStringLength < _countof(connectionStringBuffer))
+	{
+		SetDlgItemText(IDC_EDIT_DBCONFIG, connectionStringBuffer);
+	}
+	else
+	{
+		SetDlgItemText(
+			IDC_EDIT_DBCONFIG,
+			_T("Server=localhost;Port=3306;User ID=root;Password=qweasd741@;Database=gamestatictables;Pooling=true;Min Pool Size=0;Max Pool Size=100;AllowUserVariables=True;"));
+	}
 
 	// TODO: 여기에 추가 초기화 작업을 추가합니다.
 
@@ -181,11 +236,116 @@ HCURSOR CDataGeneratorGUIDlg::OnQueryDragIcon()
 
 void CDataGeneratorGUIDlg::OnBnClickedButtonRun()
 {
-	//UpdateData(TRUE);
-	//m_c = m_a * m_b;
-	//UpdateData(FALSE);
-	//
-	//AfxMessageBox(_T("Run"));
+	CEdit* console = static_cast<CEdit*>(GetDlgItem(IDC_EDIT_CONSOLE));
+	if (console != nullptr)
+		console->SetWindowText(_T(""));
+
+	const bool generateDatabase = IsDlgButtonChecked(IDC_CHECK_DB) == BST_CHECKED;
+	const bool generateJson = IsDlgButtonChecked(IDC_CHECK_TABLETEXT) == BST_CHECKED;
+	if (!generateDatabase && !generateJson)
+	{
+		AppendConsoleLine(this, _T("[안내] DB 또는 TableText를 선택하세요."));
+		return;
+	}
+
+	CString connectionString;
+	CString jsonOutputDirectory;
+	GetDlgItemText(IDC_EDIT_DBCONFIG, connectionString);
+	GetDlgItemText(IDC_EDIT_JSONPATH, jsonOutputDirectory);
+	connectionString.Trim();
+	jsonOutputDirectory.Trim();
+
+	if (generateDatabase && connectionString.IsEmpty())
+	{
+		AppendConsoleLine(this, _T("[실패] DB Connection을 입력하세요."));
+		return;
+	}
+	if (generateJson && jsonOutputDirectory.IsEmpty())
+	{
+		AppendConsoleLine(this, _T("[실패] JSON Path를 입력하세요."));
+		return;
+	}
+
+	CString excelDirectory = GetPathRelativeToExecutable(_T("..\\..\\Excel"));
+	if (excelDirectory.IsEmpty())
+	{
+		AppendConsoleLine(this, _T("[실패] 실행 파일 기준 Excel 경로를 확인할 수 없습니다."));
+		return;
+	}
+	AppendConsoleLine(this, _T("Excel 로드 경로: ") + excelDirectory);
+
+	CStaticDataGeneratorClient generator;
+	HRESULT hr = generator.Connect();
+	if (FAILED(hr))
+	{
+		CString message;
+		message.Format(_T("[실패] Generator 연결 실패 (HRESULT: 0x%08X)"), static_cast<unsigned int>(hr));
+		AppendConsoleLine(this, message);
+		return;
+	}
+
+	std::vector<CString> tableNames;
+	hr = generator.LoadTables(excelDirectory, tableNames);
+	if (FAILED(hr))
+	{
+		CString message;
+		message.Format(_T("[실패] Excel 로드 실패 (HRESULT: 0x%08X)"), static_cast<unsigned int>(hr));
+		AppendConsoleLine(this, message);
+		return;
+	}
+	if (tableNames.empty())
+	{
+		AppendConsoleLine(this, _T("[안내] 로드된 테이블이 없습니다."));
+		return;
+	}
+
+	CString summary;
+	summary.Format(_T("로드 완료: %u개 테이블"), static_cast<unsigned int>(tableNames.size()));
+	AppendConsoleLine(this, summary);
+
+	if (generateDatabase)
+	{
+		for (const CString& tableName : tableNames)
+		{
+
+			CString result;
+			hr = generator.GenerateDatabaseTable(tableName, connectionString, result);
+			if (FAILED(hr))
+				result.Format(_T("[실패] %s DB 작업 호출 실패 (HRESULT: 0x%08X)"), tableName.GetString(), static_cast<unsigned int>(hr));
+			AppendConsoleLine(this, result.IsEmpty() ? tableName + _T(" DB 결과 없음") : result);
+
+		}
+	}
+
+	if (generateJson)
+	{
+		for (const CString& tableName : tableNames)
+		{
+			CString result;
+			hr = generator.GenerateJsonTable(tableName, jsonOutputDirectory, result);
+			if (FAILED(hr))
+				result.Format(_T("[실패] %s JSON 작업 호출 실패 (HRESULT: 0x%08X)"), tableName.GetString(), static_cast<unsigned int>(hr));
+			AppendConsoleLine(this, result.IsEmpty() ? tableName + _T(" JSON 결과 없음") : result);
+		}
+	}
+
+	AppendConsoleLine(this, _T("작업 완료"));
+}
+
+HBRUSH CDataGeneratorGUIDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+{
+	HBRUSH brush = CDialogEx::OnCtlColor(pDC, pWnd, nCtlColor);
+	const bool isConsoleControl =
+		(nCtlColor == CTLCOLOR_EDIT || nCtlColor == CTLCOLOR_STATIC) &&
+		pWnd != nullptr &&
+		pWnd->GetDlgCtrlID() == IDC_EDIT_CONSOLE;
+	if (isConsoleControl)
+	{
+		pDC->SetTextColor(RGB(255, 255, 255));
+		pDC->SetBkColor(RGB(0, 0, 0));
+		return static_cast<HBRUSH>(m_consoleBackgroundBrush.GetSafeHandle());
+	}
+	return brush;
 }
 
 void CDataGeneratorGUIDlg::OnBnClickedButtonBrowseJson()
